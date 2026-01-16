@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RustMe Inspection Pro</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto+Mono:wght@300;400;500;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #000000;
+            --bg-secondary: #111111;
+            --bg-card: #1a1a1a;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --accent-glow: #ffffff;
+            --border-light: rgba(255,255,255,0.15);
+            --shadow-dark: rgba(0,0,0,0.9);
+        }
+
+        body {
+            font-family: 'Roboto Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        .glow-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(255,255,255,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(255,255,255,0.05) 0%, transparent 50%);
+            animation: glowShift 8s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes glowShift {
+            0%, 100% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .main-nav {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 2px solid var(--border-light);
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(45deg, var(--accent-glow), #eeeeee);
+            color: #000;
+            box-shadow: 0 0 30px rgba(255,255,255,0.5);
+        }
+
+        .section {
+            display: none;
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 40px;
+            border: 2px solid var(--border-light);
+            box-shadow: 0 20px 60px var(--shadow-dark);
+            margin-bottom: 30px;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            padding: 50px 0;
+        }
+
+        .logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 3.5em;
+            font-weight: 900;
+            background: linear-gradient(45deg, var(--accent-glow), #dddddd, var(--accent-glow));
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: logoShine 6s ease-in-out infinite;
+            letter-spacing: 5px;
+            margin-bottom: 15px;
+        }
+
+        @keyframes logoShine {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .status-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-light);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .status-card:hover {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 25px rgba(255,255,255,0.2);
+        }
+
+        .status-icon { font-size: 2.2em; display: block; margin-bottom: 12px; }
+        .status-title { font-size: 1.2em; font-weight: 700; margin-bottom: 8px; }
+        .status-text { color: var(--text-secondary); font-size: 0.95em; }
+
+        .input-field {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid var(--border-light);
+            border-radius: 12px;
+            font-size: 1em;
+            background: rgba(255,255,255,0.03);
+            color: var(--text-primary);
+            font-family: inherit;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--accent-glow), #eeeeee);
+            color: #000;
+            border: none;
+            padding: 16px 35px;
+            font-size: 1em;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(255,255,255,0.2);
+            font-family: inherit;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 5px;
+        }
+
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(255,255,255,0.4); }
+        .btn-secondary { background: linear-gradient(45deg, #888888, #aaaaaa); color: #000; }
+        .btn-danger { background: linear-gradient(45deg, #444444, #666666); color: #ffffff; }
+        .btn-stager { background: linear-gradient(45deg, #666666, #888888); color: #000; }
+
+        .key-display {
+            background: linear-gradient(135deg, var(--accent-glow), #dddddd);
+            color: #000;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.4em;
+            font-weight: 900;
+            margin: 20px 0;
+            animation: keyGlow 2s infinite;
+            border: 2px solid var(--accent-glow);
+            box-shadow: 0 0 30px rgba(255,255,255,0.3);
+            letter-spacing: 3px;
+        }
+
+        @keyframes keyGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255,255,255,0.4); }
+            50% { box-shadow: 0 0 40px rgba(255,255,255,0.6); }
+        }
+
+        .logout-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(45deg, #333333, #555555);
+            color: #ffffff;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover { box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+
+        .copyright { text-align: center; padding: 30px; color: var(--text-secondary); border-top: 1px solid var(--border-light); }
+
+        @media (max-width: 768px) {
+            .logo { font-size: 2.5em; }
+            .main-nav { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <button class="logout-btn" id="logoutBtn" style="display: none;">ВЫХОД</button>
+
+    <div class="container">
+        <div class="main-nav">
+            <button class="nav-btn active" onclick="showSection('auth')">АВТОРИЗАЦИЯ</button>
+            <button class="nav-btn" onclick="showSection('status')">СТАТУС</button>
+            <button class="nav-btn" id="downloadNavBtn" style="display: none;" onclick="showSection('download')">СКАЧАТЬ</button>
+            <button class="nav-btn" id="stagerNavBtn" style="display: none;" onclick="showSection('stager')">СТАЖЕР</button>
+            <button class="nav-btn" id="adminNavBtn" style="display: none;" onclick="showSection('admin')">АДМИН</button>
+        </div>
+
+        <div class="header">
+            <h1 class="logo">RUSTME INSPECTION</h1>
+            <p style="font-size: 1.1em; color: var(--text-secondary);">PRO VERSION 2026</p>
+        </div>
+
+        <!-- АВТОРИЗАЦИЯ -->
+        <div id="auth" class="section active">
+            <div class="status-grid">
+                <div class="status-card">
+                    <span class="status-icon" id="statusIcon">🔍</span>
+                    <div class="status-title" id="statusTitle">ГОСТЬ</div>
+                    <div class="status-text" id="statusText">ОБМЕЖЕННЫЙ ДОСТУП</div>
+                </div>
+                <div class="status-card">
+                    <span class="status-icon">🔑</span>
+                    <div class="status-title">КЛЮЧЕЙ ВЫДАНО</div>
+                    <div class="status-text" id="usedKeysCount">0</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+                <div>
+                    <h3 style="margin-bottom: 20px; color: var(--text-secondary);">РЕГИСТРАЦИЯ</h3>
+                    <input type="text" class="input-field" id="regUsername" placeholder="ЛОГИН">
+                    <input type="password" class="input-field" id="regPassword" placeholder="ПАРОЛЬ">
+                    <button class="btn" onclick="registerUser()">ЗАРЕГИСТРИРОВАТЬСЯ</button>
+                    <div id="regStatus"></div>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 20px; color: var(--text-secondary);">ВХОД</h3>
+                    <input type="text" class="input-field" id="loginUsername" placeholder="ЛОГИН">
+                    <input type="password" class="input-field" id="loginPassword" placeholder="ПАРОЛЬ">
+                    <button class="btn" onclick="loginUser()">ВОЙТИ</button>
+                    <div id="loginStatus"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- СТАТУС -->
+        <div id="status" class="section">
+            <div class="status-grid">
+                <div class="status-card">
+                    <span class="status-icon">⏰</span>
+                    <div class="status-title">СЕССИЯ</div>
+                    <div class="status-text" id="sessionTime">00:00:00</div>
+                </div>
+                <div class="status-card">
+                    <span class="status-icon">👤</span>
+                    <div class="status-title">ПОЛЬЗОВАТЕЛЬ</div>
+                    <div class="status-text" id="currentUser">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- СТАЖЕР ПАНЕЛЬ -->
+        <div id="stager" class="section" style="display: none;">
+            <h2 style="text-align: center; font-family: 'Orbitron'; font-size: 2em; margin-bottom: 30px;">🆕 СТАЖЕР ПАНЕЛЬ</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; text-align: center;">
+                <button class="btn btn-stager" onclick="generateStagerKey()">ГЕНЕРАТОР PROVERKA</button>
+                <div id="stagerKeyDisplay" class="key-display" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- АДМИН ПАНЕЛЬ -->
+        <div id="admin" class="section" style="display: none;">
+            <h2 style="text-align: center; font-family: 'Orbitron'; font-size: 2.2em; margin-bottom: 20px;">🔥 АДМИН КОНСОЛЬ 🔥</h2>
+            <p style="text-align: center; color: var(--text-secondary); margin-bottom: 30px;">RoftikDEV / ZovDEV / M1krovalik Панель</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px;">
+                <button class="btn" onclick="generateKey()">🔑 PROVERKA КЛЮЧИ</button>
+                <button class="btn btn-stager" onclick="generateStagerKeyAdmin()">👤 СТАЖЕР КЛЮЧИ</button>
+                <button class="btn btn-secondary" onclick="clearAllKeys()">🗑️ ОЧИСТИТЬ КЛЮЧИ</button>
+                <button class="btn btn-danger" onclick="resetAllData()">💥 RESET</button>
+            </div>
+            
+            <div id="generatedKey" class="key-display" style="display: none;"></div>
+            <div id="adminStats" style="margin-top: 20px; text-align: center;"></div>
+        </div>
+
+        <!-- СКАЧИВАНИЕ -->
+        <div id="download" class="section">
+            <h2 style="text-align: center; font-family: 'Orbitron'; font-size: 2.2em; margin-bottom: 30px;">📥 СКАЧАТЬ INSPECTION</h2>
+            <div style="text-align: center;">
+                <a href="https://raw.githubusercontent.com/xryaktolstoi/provafiles/refs/heads/main/InspectionRM11.rar" 
+                   class="btn" style="display: none; font-size: 1.2em; padding: 20px 60px;" id="downloadBtn">
+                   🚀 СКАЧАТЬ v1.1
+                </a>
+            </div>
+        </div>
+
+        <div class="copyright">
+            🛡️ ВСЕ ПРАВА ЗАЩИЩЕНЫ © 2026 RUSTME INSPECTION PRO
+        </div>
+    </div>
+
+    <script>
+        // === РОЛИ И ПАРОЛИ ===
+        const ROLES = {
+            admins: ['RoftikDEV', 'ZovDEV'],
+            adminPassword: 'ratkadev',
+            stager: 'M1krovalik',
+            stagerPassword: 'M1krovalik'
+        };
+
+        // === СОСТОЯНИЕ ===
+        let currentUser = localStorage.getItem('currentUser') || null;
+        let userRole = localStorage.getItem('userRole') || 'guest';
+        let userData = JSON.parse(localStorage.getItem('userData')) || {};
+        let usedKeys = JSON.parse(localStorage.getItem('usedKeys')) || [];
+        let usedStagerKeys = JSON.parse(localStorage.getItem('usedStagerKeys')) || [];
+        let sessionStart = localStorage.getItem('sessionStart') || Date.now();
+
+        // === НАВИГАЦИЯ ===
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // === РЕГИСТРАЦИЯ ===
+        function registerUser() {
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const statusEl = document.getElementById('regStatus');
+            
+            if (username.length < 3 || !password) {
+                showStatus(statusEl, 'МИНИМУМ 3 СИМВОЛЯ', 'error');
+                return;
+            }
+            
+            if (ROLES.admins.includes(username) || username === ROLES.stager) {
+                showStatus(statusEl, 'СИСТЕМНЫЙ АККАУНТ', 'error');
+                return;
+            }
+            
+            if (userData[username]) {
+                showStatus(statusEl, 'УЖЕ СУЩЕСТВУЕТ', 'error');
+                return;
+            }
+            
+            userData[username] = { password: btoa(password), role: 'user', registered: Date.now() };
+            localStorage.setItem('userData', JSON.stringify(userData));
+            showStatus(statusEl, '✓ ЗАРЕГИСТРИРОВАН', 'success');
+            clearInputs('regUsername', 'regPassword');
+        }
+
+        // === ВХОД ===
+        function loginUser() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const statusEl = document.getElementById('loginStatus');
+
+            // АДМИНЫ
+            if (ROLES.admins.includes(username) && password === ROLES.adminPassword) {
+                currentUser = username;
+                userRole = 'admin';
+                localStorage.setItem('currentUser', currentUser);
+                localStorage.setItem('userRole', 'admin');
+                showStatus(statusEl, `✓ АДМИН: ${username}`, 'success');
+                updateUI();
+                clearInputs('loginUsername', 'loginPassword');
+                return;
+            }
+
+            // СТАЖЕР
+            if (username === ROLES.stager && password === ROLES.stagerPassword) {
+                currentUser = username;
+                userRole = 'stager';
+                localStorage.setItem('currentUser', currentUser);
+                localStorage.setItem('userRole', 'stager');
+                showStatus(statusEl, '✓ СТАЖЕР АКТИВЕН', 'success');
+                updateUI();
+                clearInputs('loginUsername', 'loginPassword');
+                return;
+            }
+
+            // ОБЫЧНЫЕ ПОЛЬЗОВАТЕЛИ
+            if (userData[username] && userData[username].password === btoa(password)) {
+                currentUser = username;
+                userRole = userData[username].role || 'user';
+                localStorage.setItem('currentUser', currentUser);
+                localStorage.setItem('userRole', userRole);
+                showStatus(statusEl, '✓ ВХОД УСПЕШЕН', 'success');
+                updateUI();
+                clearInputs('loginUsername', 'loginPassword');
+                return;
+            }
+
+            showStatus(statusEl, '× НЕВЕРНЫЙ ЛОГИН/ПАРОЛЬ', 'error');
+            shakeElement('loginUsername');
+        }
+
+        // === КЛЮЧИ ===
+        function generateKey() {
+            if (!['admin'].includes(userRole)) return alert('🔒 АДМИН ТОЛЬКО');
+            const key = `PROVERKA-${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
+            document.getElementById('generatedKey').textContent = key;
+            document.getElementById('generatedKey').style.display = 'block';
+            setTimeout(() => document.getElementById('generatedKey').style.display = 'none', 15000);
+        }
+
+        function generateStagerKey() {
+            if (!['admin', 'stager'].includes(userRole)) return alert('🔒 НЕТ ПРАВ');
+            const key = `PROVERKA-${Date.now().toString(36).substr(-6).toUpperCase()}`;
+            document.getElementById('stagerKeyDisplay').textContent = key;
+            document.getElementById('stagerKeyDisplay').style.display = 'block';
+            usedStagerKeys.push(key);
+            localStorage.setItem('usedStagerKeys', JSON.stringify(usedStagerKeys));
+            setTimeout(() => document.getElementById('stagerKeyDisplay').style.display = 'none', 15000);
+        }
+
+        function generateStagerKeyAdmin() {
+            if (userRole !== 'admin') return;
+            const key = `STAGER-${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
+            document.getElementById('generatedKey').textContent = `СТАЖЕР: ${key}`;
+            document.getElementById('generatedKey').style.display = 'block';
+            setTimeout(() => document.getElementById('generatedKey').style.display = 'none', 15000);
+        }
+
+        // === UI ===
+        function updateUI() {
+            document.getElementById('usedKeysCount').textContent = usedKeys.length;
+            document.getElementById('currentUser').textContent = currentUser || 'НЕТ';
+
+            const statusIcon = document.getElementById('statusIcon');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusText = document.getElementById('statusText');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const downloadNavBtn = document.getElementById('downloadNavBtn');
+            const stagerNavBtn = document.getElementById('stagerNavBtn');
+            const adminNavBtn = document.getElementById('adminNavBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const stagerSection = document.getElementById('stager');
+            const adminSection = document.getElementById('admin');
+
+            switch(userRole) {
+                case 'proverka':
+                    statusIcon.textContent = '🖤'; statusTitle.textContent = 'PROVERKA'; statusText.textContent = 'СКАЧИВАНИЕ';
+                    downloadBtn.style.display = 'inline-block'; downloadNavBtn.style.display = 'inline-block';
+                    stagerNavBtn.style.display = 'none'; adminNavBtn.style.display = 'none';
+                    stagerSection.style.display = 'none'; adminSection.style.display = 'none';
+                    break;
+                case 'stager':
+                    statusIcon.textContent = '🆕'; statusTitle.textContent = 'СТАЖЕР'; statusText.textContent = 'ГЕНЕРАТОР КЛЮЧЕЙ';
+                    downloadBtn.style.display = 'inline-block'; downloadNavBtn.style.display = 'inline-block';
+                    stagerNavBtn.style.display = 'inline-block'; adminNavBtn.style.display = 'none';
+                    stagerSection.style.display = 'block'; adminSection.style.display = 'none';
+                    break;
+                case 'admin':
+                    statusIcon.textContent = '🔥'; statusTitle.textContent = currentUser; statusText.textContent = 'СУПЕР АДМИН';
+                    downloadBtn.style.display = 'inline-block'; downloadNavBtn.style.display = 'inline-block';
+                    stagerNavBtn.style.display = 'inline-block'; adminNavBtn.style.display = 'inline-block';
+                    stagerSection.style.display = 'block'; adminSection.style.display = 'block';
+                    break;
+                default:
+                    statusIcon.textContent = '🔍'; statusTitle.textContent = 'ГОСТЬ'; statusText.textContent = 'ОТСУТСТВУЕТ';
+                    downloadBtn.style.display = 'none'; downloadNavBtn.style.display = 'none';
+                    stagerNavBtn.style.display = 'none'; adminNavBtn.style.display = 'none';
+                    stagerSection.style.display = 'none'; adminSection.style.display = 'none';
+            }
+            
+            logoutBtn.style.display = ['admin', 'stager'].includes(userRole) ? 'block' : 'none';
+        }
+
+        // === УТИЛИТЫ ===
+        function showStatus(el, msg, type) {
+            el.innerHTML = `<strong>${msg}</strong>`;
+            el.style.color = type === 'success' ? '#ffffff' : '#ff4444';
+            setTimeout(() => el.textContent = '', 3000);
+        }
+
+        function clearInputs(...ids) {
+            ids.forEach(id => document.getElementById(id).value = '');
+        }
+
+        function shakeElement(id) {
+            const el = document.getElementById(id);
+            el.style.animation = 'shake 0.5s';
+            setTimeout(() => el.style.animation = '', 500);
+        }
+
+        function startSessionTimer() {
+            setInterval(() => {
+                const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+                const h = Math.floor(elapsed / 3600);
+                const m = Math.floor((elapsed % 3600) / 60);
+                const s = elapsed % 60;
+                document.getElementById('sessionTime').textContent = 
+                    `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            }, 1000);
+        }
+
+        document.getElementById('logoutBtn').onclick = () => {
+            localStorage.clear();
+            location.reload();
+        };
+
+        window.addEventListener('load', () => {
+            startSessionTimer();
+            updateUI();
+        });
+    </script>
+
+    <style>
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+    </style>
+</body>
+</html>
